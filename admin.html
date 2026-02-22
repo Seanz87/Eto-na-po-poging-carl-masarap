@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Admin Panel</title>
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+
+<div class="sidebar">
+  <h2>ADMIN</h2>
+  <button onclick="showSection('dashboard')">Dashboard</button>
+  <button onclick="showSection('users')">Users</button>
+</div>
+
+<div class="main">
+
+  <!-- DASHBOARD -->
+  <div id="dashboard" class="section">
+    <h1>Dashboard</h1>
+    <div class="stats-box">
+      <h3>Total Users</h3>
+      <p id="totalUsers">0</p>
+    </div>
+  </div>
+
+  <!-- USERS -->
+  <div id="users" class="section" style="display:none;">
+    <h1>User Management</h1>
+
+    <input type="text" id="searchInput" placeholder="Search user..." onkeyup="searchUser()">
+
+    <div class="container" id="userList"></div>
+  </div>
+
+</div>
+
+<script type="module">
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { 
+  getFirestore,
+  collection,
+  getDocs,
+  doc,
+  deleteDoc
+} from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAZ3znqK2AW31dmDzpP6E3Dpa8uZvpCXSg",
+  authDomain: "atomled-76190.firebaseapp.com",
+  projectId: "atomled-76190",
+  storageBucket: "atomled-76190.firebasestorage.app",
+  messagingSenderId: "432239839608",
+  appId: "1:432239839608:web:72bcbf34f24e1ebc7f208d",
+  measurementId: "G-TJW0T51GMF"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+const userList = document.getElementById("userList");
+const totalUsers = document.getElementById("totalUsers");
+
+async function loadUsers() {
+  const querySnapshot = await getDocs(collection(db, "users"));
+  userList.innerHTML = "";
+  totalUsers.innerText = querySnapshot.size;
+
+  querySnapshot.forEach((document) => {
+    const data = document.data();
+
+    userList.innerHTML += `
+      <div class="card">
+        <p><span class="label">Name:</span> ${data.fullName}</p>
+        <p><span class="label">Email:</span> ${data.email}</p>
+        <p><span class="label">Phone:</span> ${data.phone}</p>
+        <p><span class="label">Address:</span> ${data.address}</p>
+
+        <button onclick="deleteUser('${document.id}')"
+          class="delete-btn">
+          DELETE
+        </button>
+      </div>
+    `;
+  });
+}
+
+window.deleteUser = async function(userId) {
+  const confirmDelete = confirm("Delete this user?");
+  if (!confirmDelete) return;
+
+  await deleteDoc(doc(db, "users", userId));
+  loadUsers();
+};
+
+window.showSection = function(section) {
+  document.getElementById("dashboard").style.display = "none";
+  document.getElementById("users").style.display = "none";
+  document.getElementById(section).style.display = "block";
+};
+
+window.searchUser = function() {
+  const input = document.getElementById("searchInput").value.toLowerCase();
+  const cards = document.querySelectorAll(".card");
+
+  cards.forEach(card => {
+    card.style.display = card.innerText.toLowerCase().includes(input)
+      ? "block"
+      : "none";
+  });
+};
+
+loadUsers();
+
+</script>
+
+</body>
+</html>
